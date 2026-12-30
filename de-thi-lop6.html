@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Đề thi Tiếng Anh</title>
+<style>
+  :root { --bg:#f6f7fb; --card:#fff; --ink:#1d2433; --mute:#6b7385; --line:#e2e5ee; --main:#3b5bdb; --soft:#eef1ff; --good:#2b8a3e; --goodbg:#ebfbee; --bad:#c92a2a; --badbg:#fff0f0; --flag:#f08c00; --tip:#fff9db; }
+  body.dark { --bg:#14161c; --card:#1e212a; --ink:#e8eaf0; --mute:#9aa2b5; --line:#333849; --main:#748ffc; --soft:#262c47; --good:#69db7c; --goodbg:#1c2e22; --bad:#ff8787; --badbg:#351f22; --tip:#332d17; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 "Segoe UI", system-ui, sans-serif; }
+  header { position:sticky; top:0; z-index:2; background:var(--card); border-bottom:1px solid var(--line); padding:10px 16px; }
+  .wrap { max-width:800px; margin:0 auto; }
+  h1 { font-size:18px; margin:0 0 6px; }
+  h2 { font-size:17px; margin:22px 0 2px; color:var(--main); }
+  .head { margin:0 0 8px; color:var(--mute); font-size:14px; }
+  a { color:var(--main); }
+  .bar { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; font-size:14px; }
+  button, select, input[type=text] { font:inherit; font-size:14px; border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:8px; padding:6px 12px; }
+  button, select { cursor:pointer; }
+  button:hover:not(:disabled) { border-color:var(--main); }
+  button:disabled { opacity:.45; cursor:default; }
+  .primary { background:var(--main); border-color:var(--main); color:#fff; }
+  #palette { display:flex; flex-wrap:wrap; gap:4px; margin-top:8px; max-height:66px; overflow:auto; }
+  #palette button { width:30px; padding:1px 0; font-size:12px; }
+  #palette .done { background:var(--soft); border-color:var(--main); }
+  #palette .flag { box-shadow:inset 0 -4px var(--flag); }
+  #palette .right { background:var(--goodbg); border-color:var(--good); }
+  #palette .wrong { background:var(--badbg); border-color:var(--bad); }
+  main { padding:8px 16px 40px; }
+  .box { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin-bottom:10px; }
+  .q { scroll-margin-top:170px; }
+  .q.right { border-color:var(--good); }
+  .q.wrong { border-color:var(--bad); }
+  .passage { white-space:pre-line; font-size:17px; }
+  .blank { font-weight:700; color:var(--main); border-bottom:2px solid var(--main); padding:0 4px; }
+  .ask { font-size:17px; margin-bottom:8px; }
+  .ask b { color:var(--mute); margin-right:6px; }
+  .opts { display:grid; gap:6px; }
+  .opts.short { grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); }
+  .opts button { text-align:left; font-size:16px; }
+  .opts button.sel { background:var(--soft); border-color:var(--main); font-weight:600; }
+  .opts button.key { background:var(--goodbg); border-color:var(--good); opacity:1; }
+  .opts button.miss { background:var(--badbg); border-color:var(--bad); opacity:1; }
+  input[type=text], textarea { width:100%; font-size:17px; }
+  textarea { font-family:inherit; border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:8px; padding:8px 12px; }
+  .tools { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; align-items:center; }
+  .tools button { font-size:13px; padding:3px 10px; }
+  .tools .flagged { border-color:var(--flag); color:var(--flag); font-weight:700; }
+  .tip { background:var(--tip); border-radius:8px; padding:8px 10px; margin-top:8px; font-size:15px; }
+  .why { border-top:1px dashed var(--line); margin-top:10px; padding-top:8px; font-size:15px; }
+  .why .v { font-weight:700; }
+  .right .why .v { color:var(--good); }
+  .wrong .why .v { color:var(--bad); }
+  img.sign { display:block; max-width:min(100%, 430px); border-radius:8px; margin:0 0 10px; background:#fff; }
+  #result { font-size:15px; }
+  #result .score { font-size:40px; font-weight:800; color:var(--main); line-height:1.2; }
+  table { border-collapse:collapse; margin:8px 0; }
+  td, th { border:1px solid var(--line); padding:3px 10px; text-align:left; font-size:14px; }
+  .line { display:block; width:100%; text-align:left; margin-bottom:4px; }
+  .foot { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
+  @media (max-width:560px) { header { position:static; } .q { scroll-margin-top:10px; } #palette { max-height:none; } }
+  @media print { header, .tools, .foot, .player { display:none; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1 id="title">Đề thi</h1>
+    <div class="bar">
+      <a href="index.html">← Luyện nghe nói</a>
+      <span>⏱ <b id="clock">00:00</b></span>
+      <span id="count"></span>
+      <label>Giới hạn
+        <select id="limit"><option value="0">Không</option><option value="45">45 phút</option><option value="60">60 phút</option></select>
+      </label>
+      <label><input type="checkbox" id="mixq"> Đảo câu</label>
+      <label><input type="checkbox" id="mixo"> Đảo đáp án</label>
+      <button id="again">🔄 Làm đề mới</button>
+      <button id="dark" title="Nền tối">🌙</button>
+      <button class="primary" id="grade">✅ Chấm điểm</button>
+    </div>
+    <div id="palette"></div>
+  </div>
+</header>
+<main class="wrap">
+  <div id="result"></div>
+  <div id="exam"></div>
+  <div class="foot">
+    <button class="primary" id="grade2">✅ Chấm điểm</button>
+    <button id="top">⬆ Lên đầu</button>
+  </div>
+</main>
+<audio id="audio" preload="auto"></audio>
+<script>
+const $ = id => document.getElementById(id);
+const make = (tag, cls, html) => { const el = document.createElement(tag); if (cls) el.className = cls; if (html != null) el.innerHTML = html; return el; };
+const esc = s => s.replace(/[&<>]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;' }[c]));
+const under = s => esc(s).replace(/\[(.+?)\]/g, '<u>$1</u>');
+const LETTERS = 'ABCD';
+const name = /^[\w-]+$/.test(new URLSearchParams(location.search).get('d') || '') ? new URLSearchParams(location.search).get('d') : 'de6';
+const KEY = 'dethi:' + name;
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+let EXAM, ALL, S, numbers = {};
+
+const script = make('script');
+script.src = `de/${name}.js`;
+script.onload = start;
+script.onerror = () => $('exam').textContent = 'Không tìm thấy đề ' + name;
+document.head.append(script);
+
+function shuffle(a) {
+  a = a.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+// a new attempt; `only` keeps just these question ids (used to redo the wrong ones)
+function fresh(only) {
+  const mixq = $('mixq').checked, mixo = $('mixo').checked;
+  const s = { order: [], perm: {}, ans: {}, flag: {}, hint: {}, extra: {}, time: 0, done: false, only: !!only, plays: 0 };
+  EXAM.groups.forEach(g => {
+    let ids = g.qs.map(q => q.id);
+    if (mixq && !g.fixed) ids = shuffle(ids);
+    if (only) ids = ids.filter(id => only.includes(id));
+    s.order.push(ids);
+    const order = (list, keep) => { const a = list.map((x, i) => i); return mixo && !keep ? shuffle(a) : a; };
+    const shared = g.shared && order(g.shared);
+    g.qs.forEach(q => { if (q.o) s.perm[q.id] = shared || order(q.o, q.fixo); });
+  });
+  return s;
+}
+
+function start() {
+  EXAM = window.EXAM;
+  ALL = Object.fromEntries(EXAM.groups.flatMap(g => g.qs.map(q => [q.id, q])));
+  document.title = $('title').textContent = EXAM.title;
+  const opt = load(KEY + ':opt', {});
+  $('mixq').checked = !!opt.mixq; $('mixo').checked = !!opt.mixo; $('limit').value = opt.limit || '0';
+  document.body.classList.toggle('dark', !!load('dethi:dark', false));
+  S = load(KEY, null);
+  if (!S || S.order.length !== EXAM.groups.length) S = fresh();
+  setupAudio();
+  render();
+  setInterval(tick, 1000);
+}
+
+const save = () => store(KEY, S);
+const ids = () => S.order.flat();
+const graded = id => ALL[id].type !== 'essay';
+const answered = id => { const v = S.ans[id]; return v !== undefined && String(v).trim() !== ''; };
+
+function norm(s) {
+  return s.toLowerCase().replace(/[’‘`]/g, "'").replace(/n't\b/g, ' not').replace(/\bit's\b/g, 'it is')
+    .replace(/'/g, '').replace(/[.,!?;:"-]+(?!\d)/g, ' ').replace(/\bcentre\b/g, 'center').replace(/\s+/g, ' ').trim();
+}
+function correct(id) {
+  const q = ALL[id];
+  if (q.type !== 'write') return S.ans[id] === q.a;
+  if (S.extra[id]) return true;
+  const got = norm(S.ans[id] || '');
+  return q.ok.some(p => new RegExp('^(' + p + ')$').test(got));
+}
+
+/* ---------- audio ---------- */
+let stopAt = null, playing = null, rate = 1; // playing = index of the group being listened to
+function setupAudio() {
+  const a = $('audio');
+  a.src = EXAM.audio;
+  // the small server started by chay.bat cannot seek inside a file, so load the whole MP3 first
+  if (location.protocol !== 'file:') fetch(EXAM.audio)
+    .then(r => { if (!r.ok) throw 0; return r.blob(); })
+    .then(b => { a.src = URL.createObjectURL(b); })
+    .catch(() => alert('Không tải được file bài nghe ' + EXAM.audio));
+  a.ontimeupdate = () => { if (stopAt !== null && a.currentTime >= stopAt) { a.pause(); stopAt = null; } };
+  a.onpause = () => { playing = null; playLabel(); };
+  a.onplay = playLabel;
+}
+function playLabel() {
+  document.querySelectorAll('.player .primary').forEach(b => b.textContent = playing === +b.dataset.g && !$('audio').paused ? '⏸ Dừng' : '▶ Nghe bài');
+}
+function play(from, to) {
+  const a = $('audio');
+  stopAt = to; a.currentTime = from; a.playbackRate = rate;
+  a.play().catch(() => alert('Không phát được âm thanh.'));
+}
+// first and last line of a listening group
+function span(g) {
+  if (g.listen === true) return [0, null];
+  const mine = EXAM.lines.filter(l => l.p === g.listen);
+  return [Math.max(0, mine[0].s - .1), mine.at(-1).e + .2];
+}
+const strictOn = () => !!load(KEY + ':strict', false) && !S.done;
+const played = gi => (S.played ||= {})[gi] || 0;
+function playAll(gi) {
+  const a = $('audio');
+  if (playing === gi && !a.paused) return a.pause();
+  if (strictOn() && played(gi) >= 2) return;
+  if (strictOn()) { S.played[gi] = played(gi) + 1; }
+  S.plays++; save(); // also starts the clock
+  play(...span(EXAM.groups[gi])); playing = gi; playLabel(); playsLeft();
+}
+function playsLeft() {
+  document.querySelectorAll('.player').forEach(p => {
+    const b = p.querySelector('.primary'), gi = +b.dataset.g;
+    p.querySelector('.left').textContent = strictOn() ? `Còn ${Math.max(0, 2 - played(gi))} lượt nghe` : '';
+    b.disabled = strictOn() && played(gi) >= 2 && playing !== gi;
+  });
+}
+
+/* ---------- page ---------- */
+function render() {
+  const box = $('exam');
+  box.textContent = '';
+  numbers = {};
+  let n = 0;
+  const paper = S.only || (EXAM.keepNumbers && !$('mixq').checked); // same numbers as on paper
+  S.order.forEach(list => list.forEach(id => numbers[id] = paper ? id : ++n));
+  EXAM.groups.forEach((g, gi) => {
+    if (!S.order[gi].length) return;
+    box.append(make('h2', '', g.name), make('p', 'head', g.head));
+    if (g.listen) {
+      const p = make('div', 'box bar player', `<button class="primary" data-g="${gi}">▶ Nghe bài</button>
+        <label>Tốc độ <select class="rate"><option value="0.75">0.75×</option><option value="0.9">0.9×</option><option value="1">1×</option><option value="1.15">1.15×</option></select></label>
+        <label><input type="checkbox" class="strict"> Thi thật (nghe 2 lần)</label><span class="left"></span>`);
+      box.append(p);
+      p.querySelector('.primary').onclick = () => playAll(gi);
+      p.querySelector('.rate').value = rate;
+      p.querySelector('.rate').onchange = e => { rate = +e.target.value; $('audio').playbackRate = rate; document.querySelectorAll('.rate').forEach(x => x.value = rate); };
+      p.querySelector('.strict').checked = !!load(KEY + ':strict', false);
+      p.querySelector('.strict').onchange = e => { store(KEY + ':strict', e.target.checked); document.querySelectorAll('.strict').forEach(x => x.checked = e.target.checked); playsLeft(); };
+      playLabel();
+    }
+    if (g.passage) box.append(make('div', 'box passage'));
+    if (g.shared) {
+      const perm = S.perm[g.qs[0].id];
+      box.append(make('div', 'box', perm.map((i, k) => `<div><b>${LETTERS[k]}.</b> ${esc(g.shared[i])}</div>`).join('')));
+    }
+    if (g.passage) { box.querySelectorAll('.passage')[box.querySelectorAll('.passage').length - 1].dataset.g = gi; fill(gi); }
+    S.order[gi].forEach(id => box.append(question(g, ALL[id])));
+  });
+  playsLeft();
+  if (S.done) showResult(); else $('result').textContent = '';
+  $('grade').disabled = $('grade2').disabled = S.done;
+  status();
+  clock();
+}
+
+// show the chosen word inside each blank of a passage
+function fill(gi) {
+  const g = EXAM.groups[gi], el = document.querySelector(`.passage[data-g="${gi}"]`);
+  if (!el) return;
+  el.innerHTML = g.passage.replace(/\{(\d+)\}/g, (m, id) => {
+    const q = ALL[id], here = S.order[gi].includes(q.id);
+    const pick = here ? S.ans[q.id] : q.a;
+    const word = pick === undefined ? '______' : g.shared ? LETTERS[S.perm[q.id].indexOf(pick)] : esc(q.o[pick]);
+    return `<span class="blank">(${numbers[id] || id}) ${word}</span>`;
+  });
+}
+
+function question(g, q) {
+  const gi = EXAM.groups.indexOf(g);
+  const el = make('div', 'box q');
+  el.id = 'q' + q.id;
+  const text = q.q ? esc(q.q) : `Chỗ trống (${numbers[q.id]})`;
+  el.append(make('div', 'ask', `<b>Câu ${numbers[q.id]}.</b>${text}`));
+  if (q.img) { const img = make('img', 'sign'); img.src = q.img; img.alt = q.alt; el.append(img); }
+  if (q.type === 'write' || q.type === 'essay') {
+    const essay = q.type === 'essay';
+    const input = make(essay ? 'textarea' : 'input');
+    if (essay) input.rows = 6; else input.type = 'text';
+    input.placeholder = 'Viết câu trả lời bằng tiếng Anh…'; input.spellcheck = false; input.autocomplete = 'off';
+    input.value = S.ans[q.id] || ''; input.readOnly = S.done;
+    input.oninput = () => { S.ans[q.id] = input.value; save(); status(); };
+    el.append(input);
+  } else {
+    const perm = S.perm[q.id];
+    const short = g.shared || perm.every(i => q.o[i].length < 20);
+    const opts = make('div', 'opts' + (short ? ' short' : ''));
+    perm.forEach((i, k) => {
+      const b = make('button', S.ans[q.id] === i ? 'sel' : '', g.shared ? LETTERS[k] : `<b>${LETTERS[k]}.</b> ${under(q.o[i])}`);
+      if (S.done) {
+        b.disabled = true;
+        if (i === q.a) b.classList.add('key');
+        else if (S.ans[q.id] === i) b.classList.add('miss');
+      }
+      b.onclick = () => {
+        S.ans[q.id] = i; save();
+        opts.querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b));
+        fill(gi); status();
+      };
+      opts.append(b);
+    });
+    el.append(opts);
+  }
+
+  const tools = make('div', 'tools');
+  const tip = make('div', 'tip', '💡 ' + esc(q.hint));
+  tip.hidden = true;
+  const hb = make('button', '', '💡 Gợi ý');
+  hb.onclick = () => { tip.hidden = !tip.hidden; if (!tip.hidden && !S.done) { S.hint[q.id] = true; save(); } };
+  tools.append(hb);
+  if (q.lines) {
+    const b = make('button', '', '🔊 Nghe đúng đoạn này');
+    // in a segmented listening group, q.lines counts from the first line of that segment
+    const first = typeof g.listen === 'string' ? EXAM.lines.findIndex(l => l.p === g.listen) : 0;
+    b.onclick = () => play(EXAM.lines[first + q.lines[0]].s - .1, EXAM.lines[first + q.lines.at(-1)].e + .2);
+    b.hidden = !S.done && !S.hint[q.id];
+    hb.addEventListener('click', () => b.hidden = false);
+    tools.append(b);
+  }
+  const fb = make('button', S.flag[q.id] ? 'flagged' : '', '🚩 Xem lại sau');
+  fb.onclick = () => { S.flag[q.id] = !S.flag[q.id]; fb.classList.toggle('flagged', S.flag[q.id]); save(); status(); };
+  tools.append(fb);
+  el.append(tools, tip);
+
+  if (S.done && !graded(q.id)) {
+    const why = make('div', 'why', esc(q.why));
+    why.append(make('div', '', `Bài mẫu: <b>${esc(q.show)}</b>`));
+    el.append(why);
+  } else if (S.done) {
+    const ok = correct(q.id);
+    el.classList.add(ok ? 'right' : 'wrong');
+    const why = make('div', 'why', `<span class="v">${ok ? '✔ Đúng' : answered(q.id) ? '✘ Chưa đúng' : '✘ Chưa làm'}</span> · ${esc(q.why)}`);
+    if (q.type === 'write') {
+      why.append(make('div', '', `Đáp án mẫu: <b>${esc(q.show)}</b>`));
+      if (answered(q.id) && (!ok || S.extra[q.id])) {
+        const b = make('button', '', S.extra[q.id] ? 'Bỏ tính đúng' : '👨‍👩‍👧 Bố mẹ xem: câu này cũng đúng');
+        b.onclick = () => { S.extra[q.id] = !S.extra[q.id]; save(); remember(true); const y = scrollY; render(); scrollTo(0, y); };
+        why.append(b);
+      }
+    }
+    el.append(why);
+  }
+  return el;
+}
+
+function status() {
+  const all = ids();
+  $('count').textContent = `Đã làm ${all.filter(answered).length}/${all.length}`;
+  const p = $('palette');
+  p.textContent = '';
+  all.forEach(id => {
+    const cls = [S.done && graded(id) ? (correct(id) ? 'right' : 'wrong') : answered(id) ? 'done' : '', S.flag[id] ? 'flag' : ''].join(' ');
+    const b = make('button', cls, numbers[id]);
+    b.onclick = () => $('q' + id).scrollIntoView({ behavior: 'smooth' });
+    p.append(b);
+  });
+}
+
+/* ---------- grading ---------- */
+const mmss = t => `${String(t / 60 | 0).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+function clock() {
+  const lim = +$('limit').value * 60;
+  $('clock').textContent = lim && !S.done ? 'còn ' + mmss(Math.max(0, lim - S.time)) : mmss(S.time);
+}
+// the clock runs only once the child has started answering
+function tick() {
+  if (S.done || document.hidden || !(Object.keys(S.ans).length || S.plays)) return;
+  S.time++; save(); clock();
+  const lim = +$('limit').value * 60;
+  if (lim && S.time === lim) { finish(); alert('Hết giờ! Bài đã được chấm.'); }
+}
+function tally() {
+  const all = ids().filter(graded), right = all.filter(correct).length;
+  return { right, total: all.length, score: Math.round(right / all.length * 100) / 10 || 0 };
+}
+// add this attempt to the history, or update it after a parent accepts an answer
+function remember(update) {
+  const h = load(KEY + ':history', []), t = tally();
+  const row = { when: new Date().toLocaleString('vi-VN'), ...t, time: S.time, hints: Object.keys(S.hint).length, only: S.only };
+  if (update && h.length) h[h.length - 1] = { ...row, when: h[h.length - 1].when };
+  else h.push(row);
+  store(KEY + ':history', h.slice(-20));
+}
+function finish() {
+  S.done = true; save();
+  $('audio').pause();
+  remember(false);
+  render();
+  scrollTo({ top: 0, behavior: 'smooth' });
+}
+function grade() {
+  const left = ids().filter(id => !answered(id)).length;
+  if (left && !confirm(`Còn ${left} câu chưa làm. Vẫn chấm điểm?`)) return;
+  finish();
+}
+function showResult() {
+  const t = tally(), box = $('result');
+  const praise = t.score >= 9 ? 'Xuất sắc! 🎉' : t.score >= 8 ? 'Giỏi lắm! 👏' : t.score >= 6.5 ? 'Khá tốt, cố thêm chút nữa! 💪' : 'Xem lại giải thích rồi làm lại nhé! 🌱';
+  const wrong = ids().filter(id => graded(id) && !correct(id));
+  const parts = EXAM.groups.map((g, i) => S.order[i].some(graded) ? `<tr><td>${g.name}</td><td>${S.order[i].filter(correct).length}/${S.order[i].filter(graded).length}</td></tr>` : '').join('');
+  const history = load(KEY + ':history', []).slice().reverse()
+    .map(h => `<tr><td>${h.when}</td><td><b>${h.score}</b></td><td>${h.right}/${h.total}${h.only ? ' (câu sai)' : ''}</td><td>${mmss(h.time)}</td><td>${h.hints}</td></tr>`).join('');
+  box.innerHTML = `<div class="box">
+    <div class="score">${t.score} / 10</div>
+    <div><b>${praise}</b></div>
+    <div>Đúng ${t.right}/${t.total} câu · thời gian ${mmss(S.time)} · xem gợi ý ${Object.keys(S.hint).length} câu${S.only ? ' · (lượt làm lại câu sai)' : ''}</div>
+    <table><tr><th>Phần</th><th>Đúng</th></tr>${parts}</table>
+    <div class="foot">${wrong.length ? `<button class="primary" id="redo">🎯 Làm lại ${wrong.length} câu sai</button>` : ''}</div>
+    <details><summary>📜 Lời bài nghe (bấm từng câu để nghe lại)</summary><div id="script"></div></details>
+    <details><summary>📈 Lịch sử các lần làm</summary><table><tr><th>Lúc</th><th>Điểm</th><th>Đúng</th><th>Thời gian</th><th>Gợi ý</th></tr>${history}</table></details>
+  </div>`;
+  EXAM.lines.forEach(l => {
+    const b = make('button', 'line', '🔊 ' + esc(l.t));
+    b.onclick = () => play(l.s - .1, l.e + .2);
+    $('script').append(b);
+  });
+  if (wrong.length) $('redo').onclick = () => { S = fresh(wrong); save(); render(); scrollTo(0, 0); };
+}
+
+/* ---------- buttons ---------- */
+const options = () => store(KEY + ':opt', { mixq: $('mixq').checked, mixo: $('mixo').checked, limit: $('limit').value });
+function restart() {
+  if (!S.done && Object.keys(S.ans).length && !confirm('Bỏ bài đang làm và bắt đầu lại?')) return false;
+  $('audio').pause();
+  S = fresh(); save(); render(); scrollTo(0, 0);
+  return true;
+}
+$('again').onclick = restart;
+// ticking a shuffle box starts a new attempt right away
+['mixq', 'mixo'].forEach(id => $(id).onchange = e => { if (!restart()) e.target.checked = !e.target.checked; options(); });
+$('limit').onchange = () => { options(); clock(); };
+$('grade').onclick = $('grade2').onclick = grade;
+$('top').onclick = () => scrollTo({ top: 0, behavior: 'smooth' });
+$('dark').onclick = () => store('dethi:dark', document.body.classList.toggle('dark'));
+</script>
+</body>
+</html>
