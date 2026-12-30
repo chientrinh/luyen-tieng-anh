@@ -59,7 +59,7 @@
   .line { display:block; width:100%; text-align:left; margin-bottom:4px; }
   .foot { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
   @media (max-width:560px) { header { position:static; } .q { scroll-margin-top:10px; } #palette { max-height:none; } }
-  @media print { header, .tools, .foot, #player { display:none; } }
+  @media print { header, .tools, .foot, .player { display:none; } }
 </style>
 </head>
 <body>
@@ -68,6 +68,7 @@
     <h1 id="title">Đề thi</h1>
     <div class="bar">
       <a href="index.html">← Luyện nghe nói</a>
+      <label>Đề <select id="pick"><option value="de18">Lớp 6 · Đề 18</option><option value="de7">Lớp 7 · Ôn cuối kì I</option></select></label>
       <span>⏱ <b id="clock">00:00</b></span>
       <span id="count"></span>
       <label>Giới hạn
@@ -124,8 +125,9 @@ function fresh(only) {
     if (mixq && !g.fixed) ids = shuffle(ids);
     if (only) ids = ids.filter(id => only.includes(id));
     s.order.push(ids);
-    const shared = g.shared && (mixo ? shuffle([0, 1, 2, 3]) : [0, 1, 2, 3]);
-    g.qs.forEach(q => { if (q.type !== 'write') s.perm[q.id] = shared || (mixo ? shuffle([0, 1, 2, 3]) : [0, 1, 2, 3]); });
+    const order = (list, keep) => { const a = list.map((x, i) => i); return mixo && !keep ? shuffle(a) : a; };
+    const shared = g.shared && order(g.shared);
+    g.qs.forEach(q => { if (q.type !== 'write') s.perm[q.id] = shared || order(q.o, q.fixo); });
   });
   return s;
 }
@@ -161,7 +163,7 @@ function correct(id) {
 }
 
 /* ---------- audio ---------- */
-let stopAt = null, playingAll = false;
+let stopAt = null, playing = null, rate = 1; // playing = index of the group being listened to
 function setupAudio() {
   const a = $('audio');
   a.src = EXAM.audio;
@@ -171,30 +173,39 @@ function setupAudio() {
     .then(b => { a.src = URL.createObjectURL(b); })
     .catch(() => alert('Không tải được file bài nghe ' + EXAM.audio));
   a.ontimeupdate = () => { if (stopAt !== null && a.currentTime >= stopAt) { a.pause(); stopAt = null; } };
-  a.onpause = () => { playingAll = false; playLabel(); };
+  a.onpause = () => { playing = null; playLabel(); };
   a.onplay = playLabel;
 }
 function playLabel() {
-  const b = $('play');
-  if (b) b.textContent = playingAll && !$('audio').paused ? '⏸ Dừng' : '▶ Nghe bài';
+  document.querySelectorAll('.player .primary').forEach(b => b.textContent = playing === +b.dataset.g && !$('audio').paused ? '⏸ Dừng' : '▶ Nghe bài');
 }
-function play(from, to, rate) {
+function play(from, to) {
   const a = $('audio');
-  stopAt = to; a.currentTime = from; a.playbackRate = rate || +($('rate')?.value || 1);
+  stopAt = to; a.currentTime = from; a.playbackRate = rate;
   a.play().catch(() => alert('Không phát được âm thanh.'));
 }
-function playAll() {
+// first and last line of a listening group
+function span(g) {
+  if (g.listen === true) return [0, null];
+  const mine = EXAM.lines.filter(l => l.p === g.listen);
+  return [Math.max(0, mine[0].s - .1), mine.at(-1).e + .2];
+}
+const strictOn = () => !!load(KEY + ':strict', false) && !S.done;
+const played = gi => (S.played ||= {})[gi] || 0;
+function playAll(gi) {
   const a = $('audio');
-  if (playingAll && !a.paused) return a.pause();
-  const strict = $('strict').checked && !S.done;
-  if (strict && S.plays >= 2) return;
-  if (strict) { S.plays++; save(); }
-  playingAll = true; play(0, null); playLabel(); playsLeft();
+  if (playing === gi && !a.paused) return a.pause();
+  if (strictOn() && played(gi) >= 2) return;
+  if (strictOn()) { S.played[gi] = played(gi) + 1; }
+  S.plays++; save(); // also starts the clock
+  play(...span(EXAM.groups[gi])); playing = gi; playLabel(); playsLeft();
 }
 function playsLeft() {
-  const strict = $('strict').checked && !S.done;
-  $('left').textContent = strict ? `Còn ${Math.max(0, 2 - S.plays)} lượt nghe` : '';
-  $('play').disabled = strict && S.plays >= 2 && !playingAll;
+  document.querySelectorAll('.player').forEach(p => {
+    const b = p.querySelector('.primary'), gi = +b.dataset.g;
+    p.querySelector('.left').textContent = strictOn() ? `Còn ${Math.max(0, 2 - played(gi))} lượt nghe` : '';
+    b.disabled = strictOn() && played(gi) >= 2 && playing !== gi;
+  });
 }
 
 /* ---------- page ---------- */
@@ -203,20 +214,22 @@ function render() {
   box.textContent = '';
   numbers = {};
   let n = 0;
-  S.order.forEach(list => list.forEach(id => numbers[id] = S.only ? id : ++n));
+  const paper = S.only || (EXAM.keepNumbers && !$('mixq').checked); // same numbers as on paper
+  S.order.forEach(list => list.forEach(id => numbers[id] = paper ? id : ++n));
   EXAM.groups.forEach((g, gi) => {
     if (!S.order[gi].length) return;
     box.append(make('h2', '', g.name), make('p', 'head', g.head));
     if (g.listen) {
-      const p = make('div', 'box bar', `<button class="primary" id="play">▶ Nghe bài</button>
-        <label>Tốc độ <select id="rate"><option value="0.75">0.75×</option><option value="0.9">0.9×</option><option value="1" selected>1×</option><option value="1.15">1.15×</option></select></label>
-        <label><input type="checkbox" id="strict"> Thi thật (nghe 2 lần)</label><span id="left"></span>`);
-      p.id = 'player';
+      const p = make('div', 'box bar player', `<button class="primary" data-g="${gi}">▶ Nghe bài</button>
+        <label>Tốc độ <select class="rate"><option value="0.75">0.75×</option><option value="0.9">0.9×</option><option value="1">1×</option><option value="1.15">1.15×</option></select></label>
+        <label><input type="checkbox" class="strict"> Thi thật (nghe 2 lần)</label><span class="left"></span>`);
       box.append(p);
-      $('play').onclick = playAll;
-      $('strict').checked = !!load(KEY + ':strict', false);
-      $('strict').onchange = e => { store(KEY + ':strict', e.target.checked); playsLeft(); };
-      playsLeft();
+      p.querySelector('.primary').onclick = () => playAll(gi);
+      p.querySelector('.rate').value = rate;
+      p.querySelector('.rate').onchange = e => { rate = +e.target.value; $('audio').playbackRate = rate; document.querySelectorAll('.rate').forEach(x => x.value = rate); };
+      p.querySelector('.strict').checked = !!load(KEY + ':strict', false);
+      p.querySelector('.strict').onchange = e => { store(KEY + ':strict', e.target.checked); document.querySelectorAll('.strict').forEach(x => x.checked = e.target.checked); playsLeft(); };
+      playLabel();
     }
     if (g.passage) box.append(make('div', 'box passage'));
     if (g.shared) {
@@ -226,6 +239,7 @@ function render() {
     if (g.passage) { box.querySelectorAll('.passage')[box.querySelectorAll('.passage').length - 1].dataset.g = gi; fill(gi); }
     S.order[gi].forEach(id => box.append(question(g, ALL[id])));
   });
+  playsLeft();
   if (S.done) showResult(); else $('result').textContent = '';
   $('grade').disabled = $('grade2').disabled = S.done;
   status();
@@ -286,7 +300,9 @@ function question(g, q) {
   tools.append(hb);
   if (q.lines) {
     const b = make('button', '', '🔊 Nghe đúng đoạn này');
-    b.onclick = () => play(EXAM.lines[q.lines[0]].s - .1, EXAM.lines[q.lines.at(-1)].e + .2);
+    // in a segmented listening group, q.lines counts from the first line of that segment
+    const first = typeof g.listen === 'string' ? EXAM.lines.findIndex(l => l.p === g.listen) : 0;
+    b.onclick = () => play(EXAM.lines[first + q.lines[0]].s - .1, EXAM.lines[first + q.lines.at(-1)].e + .2);
     b.hidden = !S.done && !S.hint[q.id];
     hb.addEventListener('click', () => b.hidden = false);
     tools.append(b);
@@ -401,6 +417,8 @@ $('again').onclick = restart;
 $('limit').onchange = () => { options(); clock(); };
 $('grade').onclick = $('grade2').onclick = grade;
 $('top').onclick = () => scrollTo({ top: 0, behavior: 'smooth' });
+$('pick').value = name;
+$('pick').onchange = e => location.search = '?d=' + e.target.value;
 $('dark').onclick = () => store('dethi:dark', document.body.classList.toggle('dark'));
 </script>
 </body>
